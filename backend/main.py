@@ -57,4 +57,22 @@ async def viewer_message(sid, data):
     if message and room_manager.get_room(code):
         room_manager.queue_viewer_message(code, message)
 
+VIEWER_CHAT_ROOM = "viewer_chat"
+
+@sio.on("viewer_chat")
+async def viewer_chat(sid, data):
+    name = data.get("name", "Anonymous").strip()[:20]
+    message = data.get("message", "").strip()[:200]
+    if not message:
+        return
+    await sio.emit(
+        "viewer_chat_message",
+        {"name": name, "message": message},
+        room=VIEWER_CHAT_ROOM,
+    )
+
+@sio.on("join_viewer_chat")
+async def join_viewer_chat(sid, data):
+    await sio.enter_room(sid, VIEWER_CHAT_ROOM)
+
 app = ASGIApp(sio, other_asgi_app=fastapi_app)
